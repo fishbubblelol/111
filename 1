@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第五人格cd</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --card: #16213e;
+            --accent: #00d2ff;
+            --energy: #4cd964;
+            --danger: #e94560;
+            --gold: #f0c040;
+            --text: #e0e0e0;
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text);
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 28px 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: #fff;
+        }
+
+        /* 全局冷却横幅（同时兼任启动提示） */
+        .global-cooldown-banner {
+            background: linear-gradient(135deg, #1e3045, #0f1f30);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 14px 14px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #888;
+            letter-spacing: 0.03em;
+            height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 0px rgba(0,0,0,0);
+            overflow: hidden;
+        }
+        /* 冷却中：蓝色发光 */
+        .global-cooldown-banner.active {
+            background: linear-gradient(135deg, #0d3b5c, #082540);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 25px rgba(0,210,255,0.6);
+            animation: pulseBanner 1.2s ease-in-out infinite;
+        }
+        /* 未启动提示：绿色边框柔和呼吸 */
+        .global-cooldown-banner.hint {
+            border-color: rgba(76,217,100,0.6);
+            color: #b8f0c8;
+            box-shadow: 0 0 12px rgba(76,217,100,0.3);
+            animation: hintPulse 2.0s ease-in-out infinite;
+        }
+        .global-cooldown-banner .time {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-left: 6px;
+            color: #ffcc00;
+            text-shadow: 0 0 10px rgba(255,204,0,0.8);
+        }
+        .global-cooldown-banner:not(.active) .time {
+            color: #888;
+            text-shadow: none;
+        }
+        @keyframes pulseBanner {
+            0%, 100% { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,210,255,0.5); }
+            50% { border-color: #33ddff; box-shadow: 0 0 35px rgba(0,210,255,0.9); }
+        }
+        @keyframes hintPulse {
+            0%, 100% { border-color: rgba(76,217,100,0.5); box-shadow: 0 0 8px rgba(76,217,100,0.25); }
+            50% { border-color: rgba(76,217,100,0.8); box-shadow: 0 0 18px rgba(76,217,100,0.5); }
+        }
+
+        /* 能量条区域 */
+        .energy-section {
+            background: #0a0f1c;
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .energy-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            color: #aab;
+        }
+        .energy-bar-bg {
+            height: 22px;
+            background: #1c2840;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+            transition: box-shadow 0.3s, border 0.3s;
+            border: 2px solid transparent;
+        }
+        .energy-bar-bg.full-bg {
+            border-color: rgba(0, 210, 255, 0.7);
+            box-shadow: 0 0 8px rgba(0, 210, 255, 0.6), 0 0 16px rgba(0, 180, 255, 0.3), inset 0 2px 4px rgba(0,0,0,0.6);
+        }
+        .energy-bar-fill {
+            height: 100%;
+            width: 24%;
+            background: linear-gradient(90deg, #00d2ff, #4cd964);
+            border-radius: 12px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 10px rgba(0,210,255,0.4);
+        }
+        .energy-bar-fill.full {
+            box-shadow: 0 0 8px #00ffff, 0 0 15px #00d2ff, 0 0 25px #0099ff;
+            animation: glowPulse 1.2s ease-in-out infinite;
+        }
+        @keyframes glowPulse {
+            0%, 100% {
+                box-shadow: 0 0 8px #00ffff, 0 0 15px #00d2ff, 0 0 25px #0099ff;
+            }
+            50% {
+                box-shadow: 0 0 12px #00ffff, 0 0 22px #00d2ff, 0 0 35px #0099ff;
+            }
+        }
+
+        .energy-value {
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0,210,255,0.6);
+        }
+        .regen-hint {
+            font-size: 0.75rem;
+            color: #778;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        /* 按钮 */
+        .actions {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+        }
+        .btn {
+            flex: 1 1 130px;
+            padding: 18px 12px 22px 12px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            letter-spacing: 0.03em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: #1e2b45;
+            color: #ccd;
+            border: 2px solid rgba(255,255,255,0.2);
+            position: relative;
+            overflow: visible;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn:disabled {
+            opacity: 0.35;
+            filter: grayscale(40%);
+            pointer-events: none;
+            border-color: rgba(255,255,255,0.1);
+        }
+        .btn.consume40 {
+            background: #2a2a4a;
+            border-color: #ff9f43;
+            color: #fff;
+        }
+        .btn.consume19 {
+            background: #1e3349;
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn .cost {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+        .btn .cooldown-tag {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 8px;
+            border-radius: 8px;
+            color: #ff9f43;
+            white-space: nowrap;
+            display: none;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .ctrl-btn {
+            flex: 1;
+            padding: 14px 10px;
+            background: #1e2b45;
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.15s;
+            text-align: center;
+        }
+        .ctrl-btn:active {
+            transform: scale(0.96);
+        }
+        .start-btn {
+            background: #2d5a3b;
+            border-color: #4cd964;
+        }
+        .reset-btn {
+            background: #5a2d3b;
+            border-color: #e94560;
+        }
+
+        .disabled-hint {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #889;
+            margin-top: -8px;
+            min-height: 20px;
+        }
+
+        @media (max-width: 400px) {
+            .container {
+                padding: 18px 14px;
+            }
+            .btn {
+                padding: 14px 8px 20px 8px;
+                font-size: 0.9rem;
+            }
+            .global-cooldown-banner {
+                font-size: 0.95rem;
+                height: 60px;
+            }
+            .global-cooldown-banner .time {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ “跛脚羊”</h1>
+
+        <!-- 全局冷却横幅（整合启动提示） -->
+        <div class="global-cooldown-banner" id="globalCooldown">
+            <span id="bannerText">🎮 可以移动时点击启动对局</span>
+            <span class="time" id="cdTimerText"></span>
+        </div>
+
+        <!-- 能量条 -->
+        <div class="energy-section">
+            <div class="energy-header">
+                <span>当前怨力</span>
+                <span id="energyText">24 / 100</span>
+            </div>
+            <div class="energy-bar-bg" id="energyBarBg">
+                <div class="energy-bar-fill" id="energyFill" style="width: 24%;"></div>
+            </div>
+            <div class="energy-value" id="energyNumber">24</div>
+            <div class="regen-hint">⚡ 回复速度：1.8/秒</div>
+        </div>
+
+        <!-- 技能按钮 -->
+        <div class="actions">
+            <button class="btn consume40" id="btn40">
+                <span>单笼</span>
+                <span class="cost">40怨力</span>
+                <span class="cooldown-tag" id="cdTag40"></span>
+            </button>
+            <button class="btn consume19" id="btn19">
+                <span>双笼</span>
+                <span class="cost">19怨力</span>
+            </button>
+        </div>
+        <div class="disabled-hint" id="hintMsg"></div>
+
+        <!-- 对局控制 -->
+        <div class="control-row">
+            <button class="ctrl-btn start-btn" id="startBtn">▶ 启动对局</button>
+            <button class="ctrl-btn reset-btn" id="resetBtn">↺ 重置对局</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const MAX_ENERGY = 100;
+            const REGEN_RATE = 1.8;
+            const INITIAL_ENERGY = 24;
+            const COST_40 = 40;
+            const COST_19 = 19;
+            const COOLDOWN_40 = 3;
+
+            let energy = INITIAL_ENERGY;
+            let isStarted = false;
+            let cooldown40Remain = 0;
+            let lastUpdateTime = Date.now();
+
+            const energyFill = document.getElementById('energyFill');
+            const energyBarBg = document.getElementById('energyBarBg');
+            const energyNumber = document.getElementById('energyNumber');
+            const energyText = document.getElementById('energyText');
+            const btn40 = document.getElementById('btn40');
+            const btn19 = document.getElementById('btn19');
+            const cdTag40 = document.getElementById('cdTag40');
+            const startBtn = document.getElementById('startBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const hintMsg = document.getElementById('hintMsg');
+            const globalCooldown = document.getElementById('globalCooldown');
+            const cdTimerText = document.getElementById('cdTimerText');
+            const bannerText = document.getElementById('bannerText');
+
+            function updateUI() {
+                const percent = Math.min((energy / MAX_ENERGY) * 100, 100);
+                energyFill.style.width = percent + '%';
+                energyNumber.textContent = Math.floor(energy);
+                energyText.textContent = `${Math.floor(energy)} / ${MAX_ENERGY}`;
+
+                if (energy >= MAX_ENERGY) {
+                    energyFill.classList.add('full');
+                    energyBarBg.classList.add('full-bg');
+                } else {
+                    energyFill.classList.remove('full');
+                    energyBarBg.classList.remove('full-bg');
+                }
+
+                const enoughFor40 = isStarted && energy >= COST_40;
+                const enoughFor19 = isStarted && energy >= COST_19;
+                btn40.disabled = !enoughFor40;
+                btn19.disabled = !enoughFor19;
+
+                if (cooldown40Remain > 0) {
+                    cdTag40.style.display = 'block';
+                    cdTag40.textContent = `${cooldown40Remain.toFixed(1)}s`;
+                } else {
+                    cdTag40.style.display = 'none';
+                }
+
+                // 冷却横幅状态：三种切换
+                if (!isStarted) {
+                    // 未启动：显示启动提示
+                    globalCooldown.classList.remove('active');
+                    globalCooldown.classList.add('hint');
+                    bannerText.textContent = '🎮 可以移动时点击启动对局';
+                    cdTimerText.textContent = '';
+                } else if (cooldown40Remain > 0) {
+                    // 冷却中：蓝色发光
+                    globalCooldown.classList.add('active');
+                    globalCooldown.classList.remove('hint');
+                    bannerText.textContent = '双笼窗口';
+                    cdTimerText.textContent = cooldown40Remain.toFixed(1);
+                } else {
+                    // 就绪：灰色普通状态
+                    globalCooldown.classList.remove('active');
+                    globalCooldown.classList.remove('hint');
+                    bannerText.textContent = '⏳ 技能就绪';
+                    cdTimerText.textContent = '';
+                }
+
+                if (!isStarted) {
+                    hintMsg.textContent = '';
+                } else if (cooldown40Remain > 0 && energy >= COST_40) {
+                    hintMsg.textContent = '消耗40冷却中（可点击但无消耗）';
+                } else {
+                    hintMsg.textContent = '';
+                }
+
+                startBtn.disabled = isStarted;
+                startBtn.style.opacity = isStarted ? '0.5' : '1';
+            }
+
+            function updateByTime() {
+                const now = Date.now();
+                const deltaTime = (now - lastUpdateTime) / 1000;
+                if (deltaTime <= 0) {
+                    lastUpdateTime = now;
+                    return;
+                }
+
+                if (isStarted) {
+                    energy = Math.min(energy + REGEN_RATE * deltaTime, MAX_ENERGY);
+                }
+                if (cooldown40Remain > 0) {
+                    cooldown40Remain = Math.max(cooldown40Remain - deltaTime, 0);
+                }
+
+                lastUpdateTime = now;
+                updateUI();
+            }
+
+            function useSkill40() {
+                if (!isStarted || energy < COST_40 || cooldown40Remain > 0) return;
+                energy -= COST_40;
+                cooldown40Remain = COOLDOWN_40;
+                updateUI();
+            }
+
+            function useSkill19() {
+                if (!isStarted || energy < COST_19) return;
+                energy -= COST_19;
+                updateUI();
+            }
+
+            function startMatch() {
+                if (isStarted) return;
+                isStarted = true;
+                lastUpdateTime = Date.now();
+                updateUI();
+            }
+
+            function resetMatch() {
+                isStarted = false;
+                energy = INITIAL_ENERGY;
+                cooldown40Remain = 0;
+                lastUpdateTime = Date.now();
+                updateUI();
+            }
+
+            btn40.addEventListener('click', useSkill40);
+            btn19.addEventListener('click', useSkill19);
+            startBtn.addEventListener('click', startMatch);
+            resetBtn.addEventListener('click', resetMatch);
+
+            let animFrameId;
+            function loop() {
+                updateByTime();
+                animFrameId = requestAnimationFrame(loop);
+            }
+
+            updateUI();
+            animFrameId = requestAnimationFrame(loop);
+
+            window.addEventListener('beforeunload', () => {
+                if (animFrameId) cancelAnimationFrame(animFrameId);
+            });
+
+            console.log('⚡ 充能系统已启动（整合提示）');
+        })();
+    </script>
+</body>
+</html>
